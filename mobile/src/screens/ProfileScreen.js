@@ -25,8 +25,8 @@ export default function ProfileScreen({ navigation }) {
           <Ionicons name="person-circle-outline" size={82} color={colors.yellow} />
           <Text style={styles.name}>Welcome to AVCA</Text>
           <Text style={styles.guestText}>Create an account to book slots, save your profile and manage your matches.</Text>
-          <Button title="Log in" icon="log-in-outline" onPress={() => navigation.getParent()?.getParent()?.navigate('Login', { returnTo: 'Profile' })} style={{ marginTop: 20, alignSelf: 'stretch' }} />
-          <Button title="Create account" icon="person-add-outline" variant="outline" onPress={() => navigation.getParent()?.getParent()?.navigate('Register', { returnTo: 'Profile' })} style={{ marginTop: 10, alignSelf: 'stretch' }} />
+          <Button title="Log in" icon="log-in-outline" onPress={() => navigation.getParent()?.navigate('Login', { returnTo: 'Profile' })} style={{ marginTop: 20, alignSelf: 'stretch' }} />
+          <Button title="Create account" icon="person-add-outline" variant="outline" onPress={() => navigation.getParent()?.navigate('Register', { returnTo: 'Profile' })} style={{ marginTop: 10, alignSelf: 'stretch' }} />
         </View>
       </Screen>
     );
@@ -112,7 +112,7 @@ export default function ProfileScreen({ navigation }) {
           </View>
           <Button title="Edit profile" icon="create-outline" variant="outline" onPress={() => setMode('edit')} style={{ marginTop: 16 }} />
           <Button title="Change password" icon="key-outline" variant="outline" onPress={() => setMode('password')} style={{ marginTop: 12 }} />
-          {user.role === 'admin' ? <Button title="Admin dashboard" icon="shield-checkmark-outline" onPress={() => navigation.getParent()?.getParent()?.navigate('Admin')} style={{ marginTop: 12 }} /> : null}
+          {user.role === 'admin' ? <Button title="Admin dashboard" icon="shield-checkmark-outline" onPress={() => navigation.getParent()?.navigate('Admin')} style={{ marginTop: 12 }} /> : null}
           <Button title="Log out" icon="log-out-outline" variant="danger" onPress={onLogout} style={{ marginTop: 12 }} />
         </>
       )}

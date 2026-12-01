@@ -4,7 +4,7 @@
 
 ### Browse and sign in
 
-The app opens on the AVCA home screen. You can view venue information, published photos/videos, pricing offers, and slot availability without signing in. Sign in or create a player account when you are ready to book. Registration signs you in automatically.
+The app opens on the AVCA home screen. You can view venue information, published photos/videos, pricing offers, and slot availability without signing in. To sign in or register, open the **Profile** tab and choose **Log in** or **Create account**. You can also sign in when prompted during booking. Registration signs you in automatically.
 
 Use the email address or 10-digit mobile number and password you registered with. If you forget your password, choose **Forgot password?**, request a reset code by email, then paste the code and choose a new password. Email reset works only after the venue configures SMTP on the backend.
 

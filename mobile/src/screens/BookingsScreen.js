@@ -100,7 +100,7 @@ export default function BookingsScreen({ navigation }) {
           <Button
             title="Log in or create account"
             icon="log-in-outline"
-            onPress={() => navigation.getParent()?.getParent()?.navigate('Login', { returnTo: 'Bookings' })}
+            onPress={() => navigation.getParent()?.navigate('Login', { returnTo: 'Bookings' })}
             style={{ marginTop: 16, alignSelf: 'stretch' }}
           />
         </View>

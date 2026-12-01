@@ -310,7 +310,7 @@ export default function BookScreen({ navigation }) {
             <Button
               title="Log in or create account"
               icon="log-in-outline"
-              onPress={() => navigation.getParent()?.getParent()?.navigate('Login', { returnTo: 'Book' })}
+              onPress={() => navigation.getParent()?.navigate('Login', { returnTo: 'Book' })}
               style={{ marginTop: 12 }}
             />
           </View>
@@ -323,7 +323,7 @@ export default function BookScreen({ navigation }) {
         title={!user && startTime ? 'Log in to pay & book' : paymentConfirmed ? 'Confirm paid booking' : startTime ? 'Pay and confirm booking' : 'Select a start time'}
         icon={!user ? 'log-in-outline' : 'checkmark-circle'}
         onPress={() => !user
-          ? navigation.getParent()?.getParent()?.navigate('Login', { returnTo: 'Book' })
+          ? navigation.getParent()?.navigate('Login', { returnTo: 'Book' })
           : onConfirm()}
         loading={submitting}
         disabled={!startTime || (quote && !quote.available) || (Boolean(user) && !paymentConfirmed)}
