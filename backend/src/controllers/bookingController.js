@@ -38,6 +38,7 @@ const toPublicBooking = (b) => {
     totalAmount: b.total_amount,
     offersApplied: b.offers_applied,
     status: b.status,
+    paymentStatus: b.payment_status || 'verified',
     isUpcoming: b.status === 'confirmed' && !isPast,
     canCancel: b.status === 'confirmed' && minutesUntilStart >= CANCEL_CUTOFF_MINUTES,
     createdAt: b.created_at,
@@ -170,7 +171,7 @@ const getQuote = async (req, res) => {
   const start = toMinutes(startTime);
   const price = calculatePrice({
     paidMinutes: durationMinutes,
-    isFirstBooking: await isFirstBookingFor({ query }, req.user.id),
+    isFirstBooking: req.user ? await isFirstBookingFor({ query }, req.user.id) : true,
   });
   const end = start + price.totalMinutes;
 
@@ -220,8 +221,9 @@ const createBooking = async (req, res) => {
     const { rows } = await client.query(
       `INSERT INTO bookings
         (booking_code, user_id, booking_date, start_minute, paid_minutes, bonus_minutes, end_minute,
-         group_type, players_count, team_name, hourly_rate, base_amount, discount_amount, total_amount, offers_applied)
-       VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15)
+         group_type, players_count, team_name, hourly_rate, base_amount, discount_amount, total_amount, offers_applied,
+         payment_status)
+       VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,'reported')
        RETURNING *`,
       [
         generateCode(), req.user.id, date, start, price.paidMinutes, price.bonusMinutes, end,
@@ -270,4 +272,4 @@ const cancelBooking = async (req, res) => {
   res.json({ success: true, message: 'Booking cancelled', booking: toPublicBooking(updated.rows[0]) });
 };
 
-module.exports = { getVenue, getAvailability, getQuote, createBooking, getMyBookings, cancelBooking };
+module.exports = { getVenue, getAvailability, getQuote, createBooking, getMyBookings, cancelBooking, toPublicBooking };

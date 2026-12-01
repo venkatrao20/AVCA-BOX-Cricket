@@ -1,10 +1,14 @@
 const bcrypt = require('bcryptjs');
-const { query } = require('../db/pool');
+const crypto = require('crypto');
+const nodemailer = require('nodemailer');
+const { query, withTransaction } = require('../db/pool');
 const { signToken } = require('../middleware/auth');
 const ApiError = require('../utils/ApiError');
 const { sanitizePhone } = require('../validators');
+const config = require('../config');
 
 const SALT_ROUNDS = 12;
+const RESET_TOKEN_TTL_MINUTES = 30;
 
 const toPublicUser = (u) => ({
   id: u.id,
@@ -12,6 +16,8 @@ const toPublicUser = (u) => ({
   email: u.email,
   phone: u.phone,
   playerRole: u.player_role,
+  role: u.role || 'player',
+  avatarUrl: u.avatar_url || null,
   createdAt: u.created_at,
 });
 
@@ -33,7 +39,7 @@ const register = async (req, res) => {
   const { rows } = await query(
     `INSERT INTO users (full_name, email, phone, password_hash, player_role)
      VALUES ($1, $2, $3, $4, $5)
-     RETURNING id, full_name, email, phone, player_role, created_at`,
+     RETURNING id, full_name, email, phone, role, player_role, avatar_url, session_version, created_at`,
     [fullName, email, phone, passwordHash, playerRole || 'all_rounder']
   );
 
@@ -107,7 +113,7 @@ const updateProfile = async (req, res) => {
        player_role = COALESCE($3, player_role),
        updated_at = NOW()
      WHERE id = $4
-     RETURNING id, full_name, email, phone, player_role, created_at`,
+     RETURNING id, full_name, email, phone, role, player_role, avatar_url, created_at`,
     [fullName || null, phone || null, playerRole || null, req.user.id]
   );
   res.json({ success: true, message: 'Profile updated', user: toPublicUser(rows[0]) });
@@ -126,4 +132,65 @@ const changePassword = async (req, res) => {
   res.json({ success: true, message: 'Password changed successfully' });
 };
 
-module.exports = { register, login, me, updateProfile, changePassword };
+const requestPasswordReset = async (req, res) => {
+  const { email } = req.body;
+  const { host, port, secure, user: smtpUser, password, from } = config.smtp;
+  if (!host || !smtpUser || !password || !from) {
+    throw new ApiError(503, 'Password reset is not configured yet. Please contact the venue.');
+  }
+
+  const { rows } = await query('SELECT id, email FROM users WHERE email = $1', [email]);
+  const user = rows[0];
+  if (user) {
+    const rawToken = crypto.randomBytes(32).toString('hex');
+    const tokenHash = crypto.createHash('sha256').update(rawToken).digest('hex');
+    await query('DELETE FROM password_reset_tokens WHERE user_id = $1 AND used_at IS NULL', [user.id]);
+    await query(
+      `INSERT INTO password_reset_tokens (user_id, token_hash, expires_at)
+       VALUES ($1, $2, NOW() + ($3 * INTERVAL '1 minute'))`,
+      [user.id, tokenHash, RESET_TOKEN_TTL_MINUTES]
+    );
+
+    try {
+      const transporter = nodemailer.createTransport({
+        host, port, secure, auth: { user: smtpUser, pass: password },
+      });
+      await transporter.sendMail({
+        from,
+        to: user.email,
+        subject: 'Reset your AVCA Box Cricket password',
+        text: `Your AVCA password reset code is:\n\n${rawToken}\n\nIt expires in ${RESET_TOKEN_TTL_MINUTES} minutes. If you did not request this, ignore this email.`,
+      });
+    } catch (err) {
+      await query('DELETE FROM password_reset_tokens WHERE token_hash = $1', [tokenHash]);
+      console.error('[auth] password reset email failed:', err.message);
+      throw new ApiError(503, 'We could not send the reset email. Please try again later.');
+    }
+  }
+
+  res.json({ success: true, message: 'If that email is registered, a reset code will arrive shortly.' });
+};
+
+const resetPassword = async (req, res) => {
+  const { token, newPassword } = req.body;
+  const tokenHash = crypto.createHash('sha256').update(token.toLowerCase()).digest('hex');
+  const passwordHash = await bcrypt.hash(newPassword, SALT_ROUNDS);
+  await withTransaction(async (client) => {
+    const tokenRow = await client.query(
+      `SELECT user_id FROM password_reset_tokens
+       WHERE token_hash = $1 AND used_at IS NULL AND expires_at > NOW()
+       FOR UPDATE`,
+      [tokenHash]
+    );
+    if (!tokenRow.rows[0]) throw new ApiError(400, 'This reset code is invalid or has expired');
+    await client.query('UPDATE password_reset_tokens SET used_at = NOW() WHERE token_hash = $1', [tokenHash]);
+    await client.query(
+      `UPDATE users SET password_hash = $1, session_version = session_version + 1, updated_at = NOW()
+       WHERE id = $2`,
+      [passwordHash, tokenRow.rows[0].user_id]
+    );
+  });
+  res.json({ success: true, message: 'Password reset successfully. Please log in.' });
+};
+
+module.exports = { register, login, me, updateProfile, changePassword, requestPasswordReset, resetPassword };

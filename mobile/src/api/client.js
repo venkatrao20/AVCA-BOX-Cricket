@@ -72,6 +72,8 @@ export const api = {
   me: () => request('GET', '/auth/me'),
   updateProfile: (payload) => request('PUT', '/auth/profile', payload),
   changePassword: (payload) => request('PUT', '/auth/password', payload),
+  requestPasswordReset: (email) => request('POST', '/auth/password/forgot', { email }),
+  resetPassword: (payload) => request('POST', '/auth/password/reset', payload),
   // venue & bookings
   venue: () => request('GET', '/venue'),
   availability: (date, duration) => request('GET', `/bookings/availability?date=${date}&duration=${duration}`),
@@ -79,4 +81,40 @@ export const api = {
   createBooking: (payload) => request('POST', '/bookings', payload),
   myBookings: () => request('GET', '/bookings/me'),
   cancelBooking: (id) => request('PATCH', `/bookings/${id}/cancel`),
+  media: () => request('GET', '/media'),
+  adminBookings: () => request('GET', '/admin/bookings'),
+  updatePaymentStatus: (id, paymentStatus) => request('PATCH', `/admin/bookings/${id}/payment`, { paymentStatus }),
+  adminMedia: () => request('GET', '/admin/media'),
+  createMedia: (payload) => request('POST', '/admin/media', payload),
+  setMediaPublished: (id, isPublished) => request('PATCH', `/admin/media/${id}`, { isPublished }),
+  updateAvatar: (url) => request('PUT', '/media/profile', { url }),
+  uploadAsset: async (uri, purpose, resourceType, mimeType) => {
+    const { upload } = await request('POST', '/media/signature', { purpose, resourceType });
+    const form = new FormData();
+    const type = mimeType || (resourceType === 'video' ? 'video/mp4' : 'image/jpeg');
+    const extension = type.split('/')[1]?.split(';')[0] || (resourceType === 'video' ? 'mp4' : 'jpg');
+    form.append('file', {
+      uri,
+      name: `avca-upload.${extension}`,
+      type,
+    });
+    form.append('api_key', upload.apiKey);
+    Object.entries(upload).forEach(([key, value]) => {
+      if (!['apiKey', 'cloudName', 'resourceType'].includes(key)) form.append(key, String(value));
+    });
+    const response = await fetch(`https://api.cloudinary.com/v1_1/${upload.cloudName}/${upload.resourceType}/upload`, {
+      method: 'POST',
+      body: form,
+    });
+    let data;
+    try {
+      data = await response.json();
+    } catch {
+      throw new ApiError('The media storage service returned an invalid response.', response.status);
+    }
+    if (!response.ok || !data.secure_url) {
+      throw new ApiError(data.error?.message || 'Could not upload this file. Please try again.', response.status);
+    }
+    return { url: data.secure_url, resourceType: upload.resourceType };
+  },
 };

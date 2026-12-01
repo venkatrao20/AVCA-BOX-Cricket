@@ -6,6 +6,7 @@
   "scripts": {
     "start": "node src/server.js",
     "dev": "nodemon src/server.js",
+    "test": "node --test",
     "db:init": "node src/db/init.js",
     "db:seed": "node src/db/seed.js"
   },
@@ -22,6 +23,7 @@
     "helmet": "^8.3.0",
     "jsonwebtoken": "^9.0.3",
     "morgan": "^1.12.1",
+    "nodemailer": "^10.6.2",
     "pg": "^8.23.1"
   },
   "devDependencies": {

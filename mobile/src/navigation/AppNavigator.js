@@ -15,6 +15,8 @@ import BookScreen from '../screens/BookScreen';
 import BookingsScreen from '../screens/BookingsScreen';
 import ProfileScreen from '../screens/ProfileScreen';
 import BookingSuccessScreen from '../screens/BookingSuccessScreen';
+import ForgotPasswordScreen from '../screens/ForgotPasswordScreen';
+import AdminScreen from '../screens/AdminScreen';
 
 const Stack = createNativeStackNavigator();
 const Tab = createBottomTabNavigator();
@@ -61,7 +63,7 @@ function MainTabs() {
 }
 
 export default function AppNavigator() {
-  const { user, booting } = useAuth();
+  const { booting } = useAuth();
 
   if (booting) {
     return (
@@ -75,21 +77,16 @@ export default function AppNavigator() {
   return (
     <NavigationContainer theme={navTheme}>
       <Stack.Navigator screenOptions={{ headerShown: false, animation: 'slide_from_right' }}>
-        {user ? (
-          <>
-            <Stack.Screen name="Main" component={MainTabs} />
-            <Stack.Screen
-              name="BookingSuccess"
-              component={BookingSuccessScreen}
-              options={{ animation: 'fade_from_bottom', gestureEnabled: false }}
-            />
-          </>
-        ) : (
-          <>
-            <Stack.Screen name="Login" component={LoginScreen} />
-            <Stack.Screen name="Register" component={RegisterScreen} />
-          </>
-        )}
+        <Stack.Screen name="Main" component={MainTabs} />
+        <Stack.Screen name="Login" component={LoginScreen} />
+        <Stack.Screen name="Register" component={RegisterScreen} />
+        <Stack.Screen name="ForgotPassword" component={ForgotPasswordScreen} />
+        <Stack.Screen name="Admin" component={AdminScreen} options={{ animation: 'slide_from_right' }} />
+        <Stack.Screen
+          name="BookingSuccess"
+          component={BookingSuccessScreen}
+          options={{ animation: 'fade_from_bottom', gestureEnabled: false }}
+        />
       </Stack.Navigator>
     </NavigationContainer>
   );

@@ -103,6 +103,19 @@ const changePasswordRules = [
   validate,
 ];
 
+const requestPasswordResetRules = [
+  body('email').trim().isEmail().withMessage('Enter a valid email address')
+    .isLength({ max: 120 }).withMessage('Email is too long')
+    .customSanitizer((value) => value.toLowerCase()),
+  validate,
+];
+
+const resetPasswordRules = [
+  body('token').isString().isLength({ min: 64, max: 64 }).withMessage('Enter the reset code from your email'),
+  strongPassword('newPassword', 'New password'),
+  validate,
+];
+
 const bookingDateRule = (chain) =>
   chain
     .trim()
@@ -154,6 +167,9 @@ const createBookingRules = [
     .trim()
     .isLength({ min: 2, max: 40 }).withMessage('Team name must be 2-40 characters').bail()
     .matches(/^[A-Za-z0-9 .'&-]+$/).withMessage('Team name contains invalid characters'),
+  body('paymentConfirmed')
+    .custom((value) => value === true)
+    .withMessage('Confirm that you completed the QR payment'),
   validate,
 ];
 
@@ -162,15 +178,32 @@ const idParamRules = [
   validate,
 ];
 
+const mediaCreateRules = [
+  body('url').isURL({ protocols: ['https'], require_protocol: true }).withMessage('Upload a valid secure media URL'),
+  body('resourceType').isIn(['image', 'video']).withMessage('Choose an image or video'),
+  body('title').trim().isLength({ min: 1, max: 80 }).withMessage('Title must be 1-80 characters'),
+  validate,
+];
+
+const uploadSignatureRules = [
+  body('purpose').isIn(['avatar', 'venue']).withMessage('Choose a supported upload purpose'),
+  body('resourceType').isIn(['image', 'video']).withMessage('Choose an image or video'),
+  validate,
+];
+
 module.exports = {
   registerRules,
   loginRules,
   updateProfileRules,
   changePasswordRules,
+  requestPasswordResetRules,
+  resetPasswordRules,
   availabilityRules,
   quoteRules: [...quoteRules, validate],
   createBookingRules,
   idParamRules,
+  mediaCreateRules,
+  uploadSignatureRules,
   sanitizePhone,
   PLAYER_ROLES,
   GROUP_TYPES,

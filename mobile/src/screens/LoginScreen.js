@@ -8,7 +8,7 @@ import { useAuth } from '../context/AuthContext';
 import { validateIdentifier, validateLogin } from '../utils/validation';
 import { colors } from '../theme';
 
-export default function LoginScreen({ navigation }) {
+export default function LoginScreen({ navigation, route }) {
   const { login } = useAuth();
   const passwordRef = useRef(null);
   const [form, setForm] = useState({ identifier: '', password: '' });
@@ -29,7 +29,13 @@ export default function LoginScreen({ navigation }) {
 
     setLoading(true);
     try {
-      await login(form.identifier.trim(), form.password);
+      const result = await login(form.identifier.trim(), form.password);
+      const returnTo = route.params?.returnTo || 'Home';
+      if (result.user.role === 'admin') navigation.replace('Admin');
+      else {
+        navigation.popToTop();
+        if (returnTo !== 'Home') navigation.navigate('Main', { screen: returnTo });
+      }
     } catch (err) {
       setErrors(err.fieldErrors || {});
       setFormError(err.message);
@@ -78,9 +84,12 @@ export default function LoginScreen({ navigation }) {
         {formError ? <Text style={styles.formError}>{formError}</Text> : null}
 
         <Button title="Log in" icon="log-in-outline" onPress={onSubmit} loading={loading} style={{ marginTop: 6 }} />
+        <Pressable onPress={() => navigation.navigate('ForgotPassword')} style={styles.forgot} hitSlop={8}>
+          <Text style={styles.forgotText}>Forgot password?</Text>
+        </Pressable>
       </View>
 
-      <Pressable onPress={() => navigation.navigate('Register')} style={styles.switch} hitSlop={8}>
+      <Pressable onPress={() => navigation.navigate('Register', { returnTo: route.params?.returnTo })} style={styles.switch} hitSlop={8}>
         <Text style={styles.switchText}>
           New to AVCA? <Text style={styles.switchLink}>Create a player account</Text>
         </Text>
@@ -109,6 +118,8 @@ const styles = StyleSheet.create({
     marginBottom: 10,
     textAlign: 'center',
   },
+  forgot: { alignItems: 'center', paddingTop: 14 },
+  forgotText: { color: colors.yellow, fontWeight: '700' },
   switch: { marginTop: 22, alignItems: 'center' },
   switchText: { color: colors.textMuted, fontSize: 15 },
   switchLink: { color: colors.yellow, fontWeight: '800' },

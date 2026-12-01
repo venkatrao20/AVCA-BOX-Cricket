@@ -26,7 +26,7 @@ const FIELD_VALIDATORS = {
   password: validatePassword,
 };
 
-export default function RegisterScreen({ navigation }) {
+export default function RegisterScreen({ navigation, route }) {
   const { register } = useAuth();
   const refs = { email: useRef(null), phone: useRef(null), password: useRef(null), confirm: useRef(null) };
   const [form, setForm] = useState({
@@ -76,7 +76,7 @@ export default function RegisterScreen({ navigation }) {
         confirmPassword: form.confirmPassword,
         playerRole: form.playerRole,
       });
-      // AuthContext switches to the main app automatically
+      navigation.popToTop();
     } catch (err) {
       setErrors(err.fieldErrors || {}); // server-side validation errors show on the fields
       setFormError(err.message);
@@ -218,7 +218,7 @@ export default function RegisterScreen({ navigation }) {
         <Button title="Create account" icon="person-add-outline" onPress={onSubmit} loading={loading} style={{ marginTop: 8 }} />
       </View>
 
-      <Pressable onPress={() => navigation.navigate('Login')} style={styles.switch} hitSlop={8}>
+      <Pressable onPress={() => navigation.navigate('Login', { returnTo: route.params?.returnTo })} style={styles.switch} hitSlop={8}>
         <Text style={styles.switchText}>
           Already registered? <Text style={styles.switchLink}>Log in</Text>
         </Text>

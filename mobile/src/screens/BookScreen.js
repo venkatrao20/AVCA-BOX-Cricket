@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { ActivityIndicator, Image, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useFocusEffect } from '@react-navigation/native';
 import { Ionicons } from '@expo/vector-icons';
 import Screen from '../components/Screen';
@@ -17,7 +17,7 @@ const DAYS_AHEAD = 14;
 const GROUP_ICONS = { friends: 'people', family: 'home', corporate: 'briefcase' };
 
 export default function BookScreen({ navigation }) {
-  const { refreshUser } = useAuth();
+  const { user, refreshUser } = useAuth();
   const today = todayIST();
   const dates = useMemo(() => Array.from({ length: DAYS_AHEAD }, (_, i) => addDays(today, i)), [today]);
 
@@ -37,6 +37,11 @@ export default function BookScreen({ navigation }) {
   const [errors, setErrors] = useState({});
   const [formError, setFormError] = useState('');
   const [submitting, setSubmitting] = useState(false);
+  const [paymentConfirmed, setPaymentConfirmed] = useState(false);
+
+  useEffect(() => {
+    setPaymentConfirmed(false);
+  }, [user?.id]);
 
   useEffect(() => {
     api.venue().then((v) => v.pricing?.allowedDurations && setDurations(v.pricing.allowedDurations)).catch(() => {});
@@ -81,7 +86,7 @@ export default function BookScreen({ navigation }) {
     return () => {
       cancelled = true;
     };
-  }, [date, startTime, duration]);
+  }, [date, startTime, duration, user?.id]);
 
   const clearError = (key) => {
     setErrors((e) => ({ ...e, [key]: undefined }));
@@ -105,9 +110,11 @@ export default function BookScreen({ navigation }) {
         groupType,
         playersCount,
         teamName: teamName.trim() || undefined,
+        paymentConfirmed: true,
       });
       refreshUser().catch(() => {});
       setStartTime(null);
+      setPaymentConfirmed(false);
       setTeamName('');
       navigation.navigate('BookingSuccess', { booking });
     } catch (err) {
@@ -135,7 +142,7 @@ export default function BookScreen({ navigation }) {
             return (
               <Pressable
                 key={d}
-                onPress={() => setDate(d)}
+                onPress={() => { setDate(d); setPaymentConfirmed(false); }}
                 style={[styles.dateChip, selected && styles.dateChipSelected]}
                 accessibilityRole="button"
                 accessibilityState={{ selected }}
@@ -154,7 +161,7 @@ export default function BookScreen({ navigation }) {
         <View style={styles.wrap}>
           {durations.map((m) => (
             <View key={m}>
-              <Chip label={durationLabel(m)} selected={duration === m} onPress={() => setDuration(m)} style={styles.durChip} />
+              <Chip label={durationLabel(m)} selected={duration === m} onPress={() => { setDuration(m); setPaymentConfirmed(false); }} style={styles.durChip} />
               {m >= 120 ? (
                 <View style={styles.freeTag}>
                   <Text style={styles.freeTagText}>+30 FREE</Text>
@@ -195,6 +202,7 @@ export default function BookScreen({ navigation }) {
                 selected={startTime === s.startTime}
                 onPress={() => {
                   setStartTime(s.startTime);
+                  setPaymentConfirmed(false);
                   clearError('startTime');
                 }}
                 style={styles.slotChip}
@@ -269,21 +277,56 @@ export default function BookScreen({ navigation }) {
                 <Text style={styles.totalLabel}>Total</Text>
                 <Text style={styles.totalValue}>{rupees(quote.totalAmount)}</Text>
               </View>
-              <Text style={styles.payNote}>Pay at the venue before your match.</Text>
+              <Text style={styles.payNote}>Pay online by scanning the PhonePe QR below.</Text>
               {!quote.available ? <Text style={styles.errorText}>{quote.unavailableReason}</Text> : null}
             </>
           )}
         </View>
       ) : null}
 
+      {startTime && quote?.available ? (
+        user ? (
+          <View style={styles.paymentCard}>
+            <Text style={styles.paymentTitle}>Pay with PhonePe</Text>
+            <Text style={styles.paymentAmount}>Pay exactly {rupees(quote.totalAmount)}</Text>
+            <Image source={require('../../assets/phonepe-qr.jpeg')} style={styles.paymentQr} resizeMode="contain" accessibilityLabel="AVCA PhonePe payment QR code" />
+            <Text style={styles.paymentNote}>
+              Scan with PhonePe and complete payment to YALAMANCHI VENKATRAO. After paying, confirm below. The app records your payment claim, but it cannot independently verify UPI transfers; venue staff will verify it. A slot is secured only after booking succeeds, so contact the venue if another player takes it while you pay.
+            </Text>
+            <Pressable
+              onPress={() => setPaymentConfirmed((value) => !value)}
+              style={styles.paymentCheck}
+              accessibilityRole="checkbox"
+              accessibilityState={{ checked: paymentConfirmed }}
+            >
+              <Ionicons name={paymentConfirmed ? 'checkbox' : 'square-outline'} size={22} color={paymentConfirmed ? colors.green : colors.textMuted} />
+              <Text style={styles.paymentCheckText}>I completed the PhonePe payment for {rupees(quote.totalAmount)}.</Text>
+            </Pressable>
+          </View>
+        ) : (
+          <View style={styles.paymentCard}>
+            <Text style={styles.paymentTitle}>Sign in to continue</Text>
+            <Text style={styles.paymentNote}>Your slot and price are ready. Sign in or create an account to see the payment QR and confirm your booking.</Text>
+            <Button
+              title="Log in or create account"
+              icon="log-in-outline"
+              onPress={() => navigation.getParent()?.getParent()?.navigate('Login', { returnTo: 'Book' })}
+              style={{ marginTop: 12 }}
+            />
+          </View>
+        )
+      ) : null}
+
       {formError ? <Text style={styles.formError}>{formError}</Text> : null}
 
       <Button
-        title={startTime ? 'Confirm booking' : 'Select a start time'}
-        icon="checkmark-circle"
-        onPress={onConfirm}
+        title={!user && startTime ? 'Log in to pay & book' : paymentConfirmed ? 'Confirm paid booking' : startTime ? 'Pay and confirm booking' : 'Select a start time'}
+        icon={!user ? 'log-in-outline' : 'checkmark-circle'}
+        onPress={() => !user
+          ? navigation.getParent()?.getParent()?.navigate('Login', { returnTo: 'Book' })
+          : onConfirm()}
         loading={submitting}
-        disabled={!startTime || (quote && !quote.available)}
+        disabled={!startTime || (quote && !quote.available) || (Boolean(user) && !paymentConfirmed)}
         style={{ marginTop: 16 }}
       />
     </Screen>
@@ -404,6 +447,13 @@ const styles = StyleSheet.create({
   totalLabel: { color: colors.white, fontSize: 18, fontWeight: '800' },
   totalValue: { ...display, color: colors.yellow, fontSize: 26 },
   payNote: { color: colors.textMuted, fontSize: 12, marginTop: 6 },
+  paymentCard: { marginTop: 18, padding: 16, borderRadius: 18, backgroundColor: colors.navyCard, borderWidth: 1, borderColor: colors.navyBorder, alignItems: 'center' },
+  paymentTitle: { color: colors.white, fontSize: 18, fontWeight: '900' },
+  paymentAmount: { color: colors.yellow, fontSize: 17, fontWeight: '800', marginTop: 6 },
+  paymentQr: { width: 220, height: 410, maxWidth: '100%', marginTop: 8, backgroundColor: colors.white, borderRadius: 8 },
+  paymentNote: { color: colors.textMuted, fontSize: 13, lineHeight: 19, textAlign: 'center', marginTop: 10 },
+  paymentCheck: { flexDirection: 'row', alignItems: 'center', gap: 8, alignSelf: 'stretch', marginTop: 16, paddingVertical: 8 },
+  paymentCheckText: { flex: 1, color: colors.white, fontWeight: '700' },
   errorText: { color: colors.error, marginTop: 8, fontSize: 13 },
   formError: {
     color: colors.error,

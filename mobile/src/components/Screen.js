@@ -13,11 +13,16 @@ export default function Screen({ children, scroll = true, contentStyle, refreshC
 
   return (
     <LinearGradient colors={gradients.screen} style={styles.flex}>
-      <KeyboardAvoidingView style={styles.flex} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
+      <KeyboardAvoidingView
+        style={styles.flex}
+        behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
+        keyboardVerticalOffset={Platform.OS === 'ios' ? insets.top : 0}
+      >
         {scroll ? (
           <ScrollView
             contentContainerStyle={[styles.content, padding, contentStyle]}
             keyboardShouldPersistTaps="handled"
+            automaticallyAdjustKeyboardInsets
             showsVerticalScrollIndicator={false}
             refreshControl={refreshControl}
           >

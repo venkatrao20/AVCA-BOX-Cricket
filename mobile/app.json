@@ -13,10 +13,17 @@
         "foregroundImage": "./assets/adaptive-icon.png",
         "backgroundColor": "#0B1F4D"
       },
-      "edgeToEdgeEnabled": true,
-      "usesCleartextTraffic": true
+      "softwareKeyboardLayoutMode": "resize"
     },
     "plugins": [
+      [
+        "expo-build-properties",
+        {
+          "android": {
+            "usesCleartextTraffic": true
+          }
+        }
+      ],
       "expo-secure-store",
       [
         "expo-splash-screen",
@@ -25,7 +32,15 @@
           "imageWidth": 220,
           "backgroundColor": "#061433"
         }
-      ]
-    ]
+      ],
+      "expo-video",
+      "expo-font"
+    ],
+    "extra": {
+      "eas": {
+        "projectId": "3ccb66ef-c5fb-4cf5-bd88-92defecc6448"
+      }
+    },
+    "owner": "venkatrao20"
   }
 }

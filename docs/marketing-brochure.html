@@ -1,0 +1,55 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>AVCA Box Cricket — Play. Compete. Celebrate!</title>
+  <style>
+    :root { --navy:#061433; --blue:#12285f; --yellow:#ffd21f; --white:#fff; --muted:#c5d0ef; }
+    * { box-sizing:border-box; }
+    body { margin:0; color:var(--white); background:var(--navy); font:16px/1.55 Arial,sans-serif; }
+    .page { max-width:900px; margin:24px auto; padding:56px; border:1px solid #22408a; border-radius:24px; background:radial-gradient(circle at 85% 5%,#1e5bff55,transparent 35%),var(--navy); }
+    .brand { display:flex; align-items:center; gap:16px; }
+    .brand img { width:68px; height:68px; object-fit:contain; }
+    .eyebrow { color:var(--yellow); font-weight:800; letter-spacing:.16em; text-transform:uppercase; }
+    h1 { margin:.4em 0; font-size:clamp(2.4rem,7vw,5rem); line-height:.98; text-transform:uppercase; font-style:italic; }
+    h1 span, h2 { color:var(--yellow); }
+    .lead { max-width:650px; color:var(--muted); font-size:1.25rem; }
+    .offers { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:14px; margin:34px 0; }
+    .offer,.feature { padding:20px; border:1px solid #3151a0; border-radius:16px; background:var(--blue); }
+    .offer strong { display:block; color:var(--yellow); font-size:2rem; }
+    .features { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:12px; }
+    .feature h3 { margin:.1em 0 .4em; }
+    .feature p,.fine { color:var(--muted); }
+    .cta { margin-top:32px; padding:22px; border-radius:16px; color:var(--navy); background:var(--yellow); font-weight:800; }
+    footer { margin-top:26px; color:var(--muted); font-size:.9rem; }
+    @media(max-width:600px) { .page{margin:0;padding:28px 20px;border-radius:0}.offers,.features{grid-template-columns:1fr} }
+    @media print { body{background:#fff}.page{margin:0;max-width:none;min-height:100vh;border:0;border-radius:0;print-color-adjust:exact;-webkit-print-color-adjust:exact} }
+  </style>
+</head>
+<body>
+  <main class="page">
+    <div class="brand">
+      <img src="../mobile/assets/logo.png" alt="AVCA Cricket logo">
+      <div><div class="eyebrow">AVCA Cricket Academy</div><div>Electronic City · Bengaluru</div></div>
+    </div>
+    <p class="eyebrow" style="margin-top:42px">Your next match starts here</p>
+    <h1>AVCA<br><span>Box Cricket</span></h1>
+    <p class="lead">Bring your friends, family, or team together for fast-paced box cricket. Find an available slot, see the price up front, and book from your phone.</p>
+    <section class="offers" aria-label="Opening offers">
+      <div class="offer"><strong>20% OFF</strong>First-time bookings</div>
+      <div class="offer"><strong>30 Minutes FREE</strong>When you book two hours or more</div>
+    </section>
+    <section class="features">
+      <article class="feature"><h3>Pick your slot</h3><p>Browse dates, durations, start times, and live availability.</p></article>
+      <article class="feature"><h3>Book together</h3><p>Set your group type, team name, and player count.</p></article>
+      <article class="feature"><h3>Stay in control</h3><p>Keep your booking code handy and manage upcoming bookings in the app.</p></article>
+      <article class="feature"><h3>Built for AVCA</h3><p>See venue updates and media, and reach the venue from one place.</p></article>
+    </section>
+    <div class="cta">Ready to play? Open AVCA Box Cricket and book your next match.</div>
+    <p class="fine">AVCA — Play. Compete. Celebrate! · Trust The Process</p>
+    <p class="fine">Payment note: the PhonePe QR is a static QR. Players confirm payment in the app; venue staff verify transfers manually. Prices and offers are subject to the venue's current settings.</p>
+    <footer>Electronic City Phase 1, Hulimangala, Bengaluru · Call 7892493942 or 9550039882</footer>
+  </main>
+</body>
+</html>

@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Alert, Image, StyleSheet, Text, View } from 'react-native';
+import { ActivityIndicator, Alert, Image, Pressable, StyleSheet, Text, View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import Screen from '../components/Screen';
 import TextField from '../components/TextField';
@@ -10,11 +10,58 @@ import { useAuth } from '../context/AuthContext';
 import { api } from '../api/client';
 import { cleanPhone, stripEmpty, validateName, validatePassword, validatePhone } from '../utils/validation';
 import { ROLE_LABELS } from '../utils/format';
+import * as ImagePicker from 'expo-image-picker';
 import { colors, display } from '../theme';
 
-export default function ProfileScreen() {
+export default function ProfileScreen({ navigation }) {
   const { user, stats, setUser, logout } = useAuth();
   const [mode, setMode] = useState(null); // null | 'edit' | 'password'
+  const [uploadingAvatar, setUploadingAvatar] = useState(false);
+
+  if (!user) {
+    return (
+      <Screen>
+        <View style={styles.guest}>
+          <Ionicons name="person-circle-outline" size={82} color={colors.yellow} />
+          <Text style={styles.name}>Welcome to AVCA</Text>
+          <Text style={styles.guestText}>Create an account to book slots, save your profile and manage your matches.</Text>
+          <Button title="Log in" icon="log-in-outline" onPress={() => navigation.getParent()?.getParent()?.navigate('Login', { returnTo: 'Profile' })} style={{ marginTop: 20, alignSelf: 'stretch' }} />
+          <Button title="Create account" icon="person-add-outline" variant="outline" onPress={() => navigation.getParent()?.getParent()?.navigate('Register', { returnTo: 'Profile' })} style={{ marginTop: 10, alignSelf: 'stretch' }} />
+        </View>
+      </Screen>
+    );
+  }
+
+  const updateAvatar = async () => {
+    try {
+      const permission = await ImagePicker.requestMediaLibraryPermissionsAsync();
+      if (!permission.granted) {
+        Alert.alert('Photo permission needed', 'Allow photo-library access to choose a profile picture.');
+        return;
+      }
+      const selection = await ImagePicker.launchImageLibraryAsync({
+        mediaTypes: ['images'],
+        allowsEditing: true,
+        aspect: [1, 1],
+        quality: 0.8,
+      });
+      const image = selection.assets?.[0];
+      if (selection.canceled || !image) return;
+      if (image.fileSize && image.fileSize > 10 * 1024 * 1024) {
+        Alert.alert('Image too large', 'Choose an image smaller than 10 MB.');
+        return;
+      }
+
+      setUploadingAvatar(true);
+      const uploaded = await api.uploadAsset(image.uri, 'avatar', 'image', image.mimeType);
+      const result = await api.updateAvatar(uploaded.url);
+      setUser(result.user);
+    } catch (err) {
+      Alert.alert('Could not update photo', err.message);
+    } finally {
+      setUploadingAvatar(false);
+    }
+  };
 
   const initials = user.fullName
     .split(' ')
@@ -32,9 +79,13 @@ export default function ProfileScreen() {
   return (
     <Screen>
       <View style={styles.header}>
-        <View style={styles.avatar}>
-          <Text style={styles.initials}>{initials}</Text>
-        </View>
+        <Pressable onPress={updateAvatar} disabled={uploadingAvatar} style={styles.avatar}>
+          {user.avatarUrl ? <Image source={{ uri: user.avatarUrl }} style={styles.avatarImage} /> : <Text style={styles.initials}>{initials}</Text>}
+          {uploadingAvatar ? <ActivityIndicator color={colors.navyDeep} style={StyleSheet.absoluteFill} /> : null}
+        </Pressable>
+        <Pressable onPress={updateAvatar} disabled={uploadingAvatar}>
+          <Text style={styles.changePhoto}>{uploadingAvatar ? 'Uploading photo…' : 'Change profile photo'}</Text>
+        </Pressable>
         <Text style={styles.name}>{user.fullName}</Text>
         <View style={styles.roleBadge}>
           <Ionicons name="baseball" size={14} color={colors.navyDeep} />
@@ -61,6 +112,7 @@ export default function ProfileScreen() {
           </View>
           <Button title="Edit profile" icon="create-outline" variant="outline" onPress={() => setMode('edit')} style={{ marginTop: 16 }} />
           <Button title="Change password" icon="key-outline" variant="outline" onPress={() => setMode('password')} style={{ marginTop: 12 }} />
+          {user.role === 'admin' ? <Button title="Admin dashboard" icon="shield-checkmark-outline" onPress={() => navigation.getParent()?.getParent()?.navigate('Admin')} style={{ marginTop: 12 }} /> : null}
           <Button title="Log out" icon="log-out-outline" variant="danger" onPress={onLogout} style={{ marginTop: 12 }} />
         </>
       )}
@@ -195,6 +247,8 @@ const styles = StyleSheet.create({
     borderWidth: 4,
     borderColor: colors.navyBorder,
   },
+  avatarImage: { width: '100%', height: '100%', borderRadius: 46 },
+  changePhoto: { color: colors.yellow, fontWeight: '700', marginTop: 8 },
   initials: { ...display, color: colors.navyDeep, fontSize: 34 },
   name: { color: colors.white, fontSize: 24, fontWeight: '900', marginTop: 12 },
   roleBadge: {
@@ -238,4 +292,6 @@ const styles = StyleSheet.create({
   formError: { color: colors.error, textAlign: 'center', marginBottom: 10 },
   footer: { alignItems: 'center', marginTop: 30, gap: 8 },
   footerText: { color: colors.textMuted, fontSize: 12 },
+  guest: { flex: 1, justifyContent: 'center', alignItems: 'center', paddingVertical: 80 },
+  guestText: { color: colors.textMuted, textAlign: 'center', lineHeight: 21, marginTop: 8 },
 });

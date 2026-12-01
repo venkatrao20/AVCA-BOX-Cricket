@@ -4,7 +4,7 @@ const { query } = require('../db/pool');
 const ApiError = require('../utils/ApiError');
 
 const signToken = (user) =>
-  jwt.sign({ sub: String(user.id), email: user.email }, config.jwtSecret, {
+  jwt.sign({ sub: String(user.id), email: user.email, sv: user.session_version || 0 }, config.jwtSecret, {
     expiresIn: config.jwtExpiresIn,
   });
 
@@ -26,13 +26,24 @@ const requireAuth = async (req, res, next) => {
   }
 
   const { rows } = await query(
-    'SELECT id, full_name, email, phone, player_role, created_at FROM users WHERE id = $1',
+    'SELECT id, full_name, email, phone, role, player_role, avatar_url, session_version, created_at FROM users WHERE id = $1',
     [Number(payload.sub)]
   );
   if (!rows[0]) return next(new ApiError(401, 'Account no longer exists'));
+  if (payload.sv !== rows[0].session_version) return next(new ApiError(401, 'Session expired, please log in again'));
 
   req.user = rows[0];
   return next();
 };
 
-module.exports = { signToken, requireAuth };
+const optionalAuth = (req, res, next) => {
+  if (!req.headers.authorization) return next();
+  return requireAuth(req, res, next);
+};
+
+const requireAdmin = (req, res, next) => {
+  if (req.user?.role !== 'admin') return next(new ApiError(403, 'Administrator access required'));
+  return next();
+};
+
+module.exports = { signToken, requireAuth, optionalAuth, requireAdmin };

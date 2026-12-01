@@ -14,7 +14,7 @@ export default function BookingSuccessScreen({ navigation, route }) {
         <Ionicons name="checkmark" size={56} color={colors.navyDeep} />
       </View>
       <Text style={styles.title}>Booking confirmed!</Text>
-      <Text style={styles.sub}>See you on the pitch. Show this code at the venue.</Text>
+      <Text style={styles.sub}>See you on the pitch. The booking is confirmed; AVCA will verify your reported QR payment.</Text>
 
       <View style={styles.ticket}>
         <Text style={styles.codeLabel}>Booking code</Text>
@@ -35,9 +35,12 @@ export default function BookingSuccessScreen({ navigation, route }) {
         ))}
         <View style={styles.dash} />
         <View style={styles.totalRow}>
-          <Text style={styles.totalLabel}>Pay at venue</Text>
+          <Text style={styles.totalLabel}>PhonePe payment</Text>
           <Text style={styles.total}>{rupees(booking.totalAmount)}</Text>
         </View>
+        <Text style={styles.paymentNote}>
+          {booking.paymentStatus === 'verified' ? 'Payment verified.' : 'Payment reported — awaiting venue verification.'}
+        </Text>
       </View>
 
       <Button title="View my bookings" icon="receipt" onPress={() => navigation.navigate('Main', { screen: 'Bookings' })} />
@@ -90,4 +93,5 @@ const styles = StyleSheet.create({
   totalRow: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
   totalLabel: { color: colors.white, fontWeight: '800', fontSize: 16 },
   total: { ...display, color: colors.yellow, fontSize: 28 },
+  paymentNote: { color: colors.textMuted, textAlign: 'center', fontSize: 12, marginTop: 8 },
 });

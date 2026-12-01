@@ -22,6 +22,7 @@ const TextField = forwardRef(function TextField(
         <TextInput
           ref={ref}
           style={styles.input}
+          textAlignVertical="center"
           placeholderTextColor="#6F82B8"
           selectionColor={colors.yellow}
           secureTextEntry={secure && hidden}

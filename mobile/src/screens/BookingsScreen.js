@@ -10,7 +10,7 @@ import { durationLabel, GROUP_LABELS, prettyDate, rupees } from '../utils/format
 import { colors, display } from '../theme';
 
 export default function BookingsScreen({ navigation }) {
-  const { refreshUser } = useAuth();
+  const { user, refreshUser } = useAuth();
   const [tab, setTab] = useState('upcoming');
   const [data, setData] = useState({ upcoming: [], history: [] });
   const [loading, setLoading] = useState(true);
@@ -19,6 +19,12 @@ export default function BookingsScreen({ navigation }) {
   const [cancellingId, setCancellingId] = useState(null);
 
   const load = useCallback(async () => {
+    if (!user) {
+      setData({ upcoming: [], history: [] });
+      setLoading(false);
+      setError('');
+      return;
+    }
     try {
       setError('');
       const res = await api.myBookings();
@@ -28,7 +34,7 @@ export default function BookingsScreen({ navigation }) {
     } finally {
       setLoading(false);
     }
-  }, []);
+  }, [user]);
 
   useFocusEffect(
     useCallback(() => {
@@ -87,6 +93,17 @@ export default function BookingsScreen({ navigation }) {
 
       {loading ? (
         <ActivityIndicator color={colors.yellow} size="large" style={{ marginTop: 40 }} />
+      ) : !user ? (
+        <View style={styles.empty}>
+          <Ionicons name="lock-closed-outline" size={48} color={colors.yellow} />
+          <Text style={styles.emptyText}>Sign in to see and manage your bookings.</Text>
+          <Button
+            title="Log in or create account"
+            icon="log-in-outline"
+            onPress={() => navigation.getParent()?.getParent()?.navigate('Login', { returnTo: 'Bookings' })}
+            style={{ marginTop: 16, alignSelf: 'stretch' }}
+          />
+        </View>
       ) : error ? (
         <View style={styles.empty}>
           <Ionicons name="cloud-offline-outline" size={48} color={colors.textMuted} />
@@ -123,6 +140,8 @@ export default function BookingsScreen({ navigation }) {
               <View>
                 <Text style={styles.amount}>{rupees(b.totalAmount)}</Text>
                 {b.discountAmount ? <Text style={styles.saved}>Saved {rupees(b.discountAmount)}</Text> : null}
+                {b.paymentStatus === 'reported' ? <Text style={styles.paymentStatus}>Payment awaiting venue verification</Text> : null}
+                {b.paymentStatus === 'rejected' ? <Text style={styles.paymentRejected}>Payment needs attention — contact the venue</Text> : null}
               </View>
               {b.canCancel ? (
                 <Pressable onPress={() => confirmCancel(b)} disabled={cancellingId === b.id} style={styles.cancelBtn}>
@@ -184,6 +203,8 @@ const styles = StyleSheet.create({
   cardFoot: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'flex-end', marginTop: 12 },
   amount: { color: colors.white, fontSize: 20, fontWeight: '900' },
   saved: { color: colors.green, fontSize: 12, fontWeight: '700' },
+  paymentStatus: { color: colors.yellow, fontSize: 11, fontWeight: '700', marginTop: 4 },
+  paymentRejected: { color: colors.error, fontSize: 11, fontWeight: '700', marginTop: 4 },
   cancelBtn: { borderWidth: 1.5, borderColor: colors.error, borderRadius: 10, paddingHorizontal: 16, paddingVertical: 8, minWidth: 84, alignItems: 'center' },
   cancelText: { color: colors.error, fontWeight: '800' },
 });

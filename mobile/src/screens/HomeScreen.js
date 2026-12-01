@@ -1,7 +1,8 @@
-import { useCallback, useEffect, useState } from 'react';
-import { Image, Linking, Pressable, RefreshControl, StyleSheet, Text, View } from 'react-native';
+import { useCallback, useEffect, useRef, useState } from 'react';
+import { Animated, Image, Linking, Pressable, RefreshControl, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { LinearGradient } from 'expo-linear-gradient';
 import { Ionicons } from '@expo/vector-icons';
+import { VideoView, useVideoPlayer } from 'expo-video';
 import Screen from '../components/Screen';
 import Button from '../components/Button';
 import { logo } from '../components/Brand';
@@ -27,20 +28,35 @@ const FALLBACK = {
 export default function HomeScreen({ navigation }) {
   const { user, stats, refreshUser } = useAuth();
   const [data, setData] = useState(FALLBACK);
+  const [media, setMedia] = useState([]);
+  const [mediaError, setMediaError] = useState('');
   const [refreshing, setRefreshing] = useState(false);
+  const heroMotion = useRef(new Animated.Value(0)).current;
 
   const load = useCallback(async () => {
-    try {
-      const [venue] = await Promise.all([api.venue(), refreshUser()]);
-      setData(venue);
-    } catch {
-      // keep fallback content
+    const [venueResult, mediaResult] = await Promise.allSettled([api.venue(), api.media()]);
+    if (venueResult.status === 'fulfilled') setData(venueResult.value);
+    if (mediaResult.status === 'fulfilled') {
+      setMedia(mediaResult.value.media || []);
+      setMediaError('');
+    } else {
+      setMediaError(mediaResult.reason.message);
     }
-  }, [refreshUser]);
+    if (user) refreshUser().catch(() => {});
+  }, [refreshUser, user]);
 
   useEffect(() => {
     load();
   }, [load]);
+
+  useEffect(() => {
+    Animated.spring(heroMotion, {
+      toValue: 1,
+      speed: 14,
+      bounciness: 7,
+      useNativeDriver: true,
+    }).start();
+  }, [heroMotion]);
 
   const onRefresh = async () => {
     setRefreshing(true);
@@ -65,7 +81,7 @@ export default function HomeScreen({ navigation }) {
       </View>
 
       {/* Hero */}
-      <View style={styles.hero}>
+      <Animated.View style={[styles.hero, { opacity: heroMotion, transform: [{ translateY: heroMotion.interpolate({ inputRange: [0, 1], outputRange: [18, 0] }) }] }]}>
         <Text style={styles.heroAvca}>AVCA</Text>
         <Text style={styles.heroBox}>BOX CRICKET</Text>
         <LinearGradient colors={gradients.yellow} style={styles.ribbon} start={{ x: 0, y: 0 }} end={{ x: 1, y: 0 }}>
@@ -73,7 +89,18 @@ export default function HomeScreen({ navigation }) {
         </LinearGradient>
         <Text style={styles.heroLine}>Book Now & Enjoy</Text>
         <Text style={styles.heroLineYellow}>Special Opening Discounts!</Text>
-      </View>
+      </Animated.View>
+
+      {media.length ? (
+        <View style={styles.gallery}>
+          <Text style={styles.galleryTitle}>From the AVCA box</Text>
+          <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.galleryList}>
+            {media.map((item) => <VenueMedia key={item.id} item={item} />)}
+          </ScrollView>
+        </View>
+      ) : mediaError ? (
+        <Text style={styles.galleryError}>Venue media could not be loaded: {mediaError}</Text>
+      ) : null}
 
       {/* Offers */}
       <View style={styles.offers}>
@@ -154,6 +181,14 @@ const styles = StyleSheet.create({
   helloSub: { color: colors.textMuted, marginTop: 2 },
 
   hero: { alignItems: 'center', paddingVertical: 6 },
+  gallery: { marginTop: 22 },
+  galleryTitle: { ...display, color: colors.yellow, fontSize: 18, marginBottom: 10 },
+  galleryList: { gap: 12, paddingRight: 6 },
+  mediaCard: { width: 240, overflow: 'hidden', borderRadius: 16, backgroundColor: colors.navyCard, borderWidth: 1, borderColor: colors.navyBorder },
+  mediaImage: { width: '100%', height: 150, backgroundColor: colors.navyDeep },
+  mediaVideo: { width: '100%', height: 150, backgroundColor: colors.navyDeep },
+  mediaTitle: { color: colors.white, fontWeight: '700', padding: 10 },
+  galleryError: { color: colors.error, marginTop: 14, fontSize: 13 },
   heroAvca: { ...display, color: colors.white, fontSize: 46, lineHeight: 50 },
   heroBox: { ...display, color: colors.yellow, fontSize: 40, lineHeight: 44, transform: [{ rotate: '-2deg' }] },
   ribbon: { paddingHorizontal: 22, paddingVertical: 6, marginTop: 10, borderRadius: 6, transform: [{ rotate: '-2deg' }] },
@@ -232,3 +267,25 @@ const styles = StyleSheet.create({
   callText: { color: colors.navyDeep, fontWeight: '900', fontSize: 15 },
   tagline: { ...display, color: colors.yellow, fontSize: 20, textAlign: 'center', marginTop: 26, textTransform: 'none' },
 });
+
+function VenueMedia({ item }) {
+  return item.resource_type === 'video' ? <VenueVideo item={item} /> : (
+    <View style={styles.mediaCard}>
+      <Image source={{ uri: item.url }} style={styles.mediaImage} resizeMode="cover" />
+      <Text style={styles.mediaTitle} numberOfLines={2}>{item.title}</Text>
+    </View>
+  );
+}
+
+function VenueVideo({ item }) {
+  const player = useVideoPlayer(item.url, (instance) => {
+    instance.loop = false;
+    instance.muted = true;
+  });
+  return (
+    <View style={styles.mediaCard}>
+      <VideoView player={player} style={styles.mediaVideo} contentFit="cover" nativeControls />
+      <Text style={styles.mediaTitle} numberOfLines={2}>{item.title}</Text>
+    </View>
+  );
+}

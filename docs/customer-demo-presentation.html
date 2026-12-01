@@ -1,0 +1,105 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>AVCA Box Cricket — Customer Demo</title>
+  <style>
+    :root { --navy:#061433; --blue:#12285f; --yellow:#ffd21f; --white:#fff; --muted:#c5d0ef; }
+    *{box-sizing:border-box} body{margin:0;background:#02091b;color:var(--white);font:20px/1.5 Arial,sans-serif}
+    .slide{display:none;min-height:100vh;padding:8vh 10vw;align-content:center;background:radial-gradient(circle at 85% 10%,#1e5bff55,transparent 36%),var(--navy)}
+    .slide.active{display:grid}.eyebrow{color:var(--yellow);font-size:.8em;font-weight:800;letter-spacing:.18em;text-transform:uppercase}
+    h1{font-size:clamp(3rem,9vw,7rem);line-height:.95;margin:.25em 0;text-transform:uppercase;font-style:italic}
+    h2{color:var(--yellow);font-size:clamp(2rem,5vw,4rem);margin:.2em 0 .5em}
+    ul{padding-left:1.2em;max-width:950px}li{margin:.5em 0;color:var(--muted)}
+    .tiles{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px;max-width:1000px}
+    .tile{padding:18px;border:1px solid #3151a0;border-radius:16px;background:var(--blue)}
+    .tile strong{color:var(--yellow);display:block;font-size:1.25em}
+    .controls{position:fixed;right:24px;bottom:20px;display:flex;align-items:center;gap:12px;color:var(--muted);font-size:14px}
+    button{border:0;border-radius:10px;padding:12px 16px;background:var(--yellow);color:var(--navy);font-weight:800;cursor:pointer}
+    .counter{min-width:48px;text-align:center}
+    @media(max-width:650px){body{font-size:17px}.slide{padding:8vh 7vw}.tiles{grid-template-columns:1fr}.controls{right:10px;bottom:10px}}
+    @media print{body{background:#fff}.slide,.slide.active{display:grid;min-height:100vh;page-break-after:always;print-color-adjust:exact;-webkit-print-color-adjust:exact}.controls{display:none}}
+  </style>
+</head>
+<body>
+  <section class="slide active">
+    <div class="eyebrow">Customer demo · AVCA Cricket Academy</div>
+    <h1>AVCA<br><span style="color:var(--yellow)">Box Cricket</span></h1>
+    <p>Play. Compete. Celebrate!</p>
+    <p style="color:var(--muted)">A simple mobile journey from finding a slot to managing a match.</p>
+  </section>
+  <section class="slide">
+    <div class="eyebrow">01 · The player experience</div><h2>Start with the venue</h2>
+    <div class="tiles">
+      <div class="tile"><strong>Browse first</strong>Home, venue details, offers, and available time slots are open to guests.</div>
+      <div class="tile"><strong>Sign in when booking</strong>Create an account or log in only when ready to confirm a booking.</div>
+      <div class="tile"><strong>Made for mobile</strong>Keyboard-aware forms, clear field feedback, responsive layout, and animated transitions.</div>
+      <div class="tile"><strong>Player profile</strong>Manage player details and upload a profile photo.</div>
+    </div>
+  </section>
+  <section class="slide">
+    <div class="eyebrow">02 · Slot booking</div><h2>Choose. Review. Play.</h2>
+    <ul>
+      <li>Select date, duration, available start time, group type, and player count.</li>
+      <li>Review the server-calculated total, discounts, and bonus play time.</li>
+      <li>Scan the venue's PhonePe QR and confirm after payment.</li>
+      <li>Receive a booking code immediately and find it later under My Bookings.</li>
+    </ul>
+  </section>
+  <section class="slide">
+    <div class="eyebrow">03 · Operations and trust</div><h2>Admin stays in control</h2>
+    <ul>
+      <li>Admin access is role-protected and bootstrapped from private server secrets.</li>
+      <li>Review reported QR payments and record verification decisions.</li>
+      <li>Publish or hide venue photos and videos in the customer home gallery.</li>
+      <li>Forgot-password codes are one-time, short-lived, and delivered by configured SMTP.</li>
+    </ul>
+  </section>
+  <section class="slide">
+    <div class="eyebrow">04 · Offers and venue</div><h2>More reasons to play</h2>
+    <div class="tiles">
+      <div class="tile"><strong>20% OFF</strong>For first-time bookings, when configured.</div>
+      <div class="tile"><strong>30 minutes free</strong>For bookings of two hours or more, when configured.</div>
+      <div class="tile"><strong>Find AVCA</strong>Electronic City Phase 1, Hulimangala, Bengaluru.</div>
+      <div class="tile"><strong>Get in touch</strong>7892493942 · 9550039882</div>
+    </div>
+  </section>
+  <section class="slide">
+    <div class="eyebrow">05 · Live demo checklist</div><h2>Show the full journey</h2>
+    <ul>
+      <li>Open the app as a guest; browse Home and check slot availability.</li>
+      <li>Choose an available slot and show the sign-in gate.</li>
+      <li>Sign in with a prepared player account; scan the QR and submit a test booking only if the venue is ready.</li>
+      <li>Show the confirmation code and payment-reported status.</li>
+      <li>As an admin, verify a test payment and publish a sample media item.</li>
+    </ul>
+  </section>
+  <section class="slide">
+    <div class="eyebrow">Important payment disclosure</div><h2>Static QR · manual verification</h2>
+    <p style="color:var(--muted);max-width:950px">The supplied PhonePe image is a static QR, not a payment-gateway integration. The app records the player's confirmation and creates the booking; it cannot detect or validate a UPI transaction. Venue staff must verify the transfer in PhonePe. Use a merchant gateway and server webhook for automated payment verification.</p>
+    <p style="color:var(--yellow);font-weight:800">AVCA — Trust The Process</p>
+  </section>
+  <nav class="controls" aria-label="Presentation controls">
+    <button id="previous" type="button" aria-label="Previous slide">←</button>
+    <span class="counter" id="counter"></span>
+    <button id="next" type="button" aria-label="Next slide">→</button>
+  </nav>
+  <script>
+    const slides = Array.from(document.querySelectorAll('.slide'));
+    let active = 0;
+    const show = (index) => {
+      active = (index + slides.length) % slides.length;
+      slides.forEach((slide, i) => slide.classList.toggle('active', i === active));
+      document.getElementById('counter').textContent = `${active + 1} / ${slides.length}`;
+    };
+    document.getElementById('previous').addEventListener('click', () => show(active - 1));
+    document.getElementById('next').addEventListener('click', () => show(active + 1));
+    document.addEventListener('keydown', (event) => {
+      if (event.key === 'ArrowRight' || event.key === ' ') show(active + 1);
+      if (event.key === 'ArrowLeft') show(active - 1);
+    });
+    show(0);
+  </script>
+</body>
+</html>
